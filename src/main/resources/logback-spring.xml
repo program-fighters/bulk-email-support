@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logback configuration for bulk-email-service (loaded by Spring Boot because of the -spring suffix,
+  which enables <springProfile> and <springProperty>).
+
+  Appenders
+    CONSOLE     - stdout (docker logs / IDE)
+    FILE        - ${LOG_DIR}/bulk-email-service.log        (all application logs, rolled daily + by size)
+    MAIL_TRACE  - ${LOG_DIR}/bulk-email-mail-trace.log     (only the mail-sending pipeline: outbox -> kafka -> delivery -> provider)
+    ERROR_FILE  - ${LOG_DIR}/bulk-email-service-error.log  (WARN and above)
+
+  MDC keys printed on every line: correlationId (HTTP requests), jobId, recipientId, attempt, eventId (mail pipeline).
+
+  Override at runtime:
+    LOG_DIR / logging.file.path   log directory (default ./logs, /app/logs in docker)
+    LOG_LEVEL_APP                 level for com.bulkEmail       (profile default below)
+    LOG_LEVEL_MAIL                level for mail-trace loggers  (profile default below)
+-->
+<configuration scan="false">
+
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="bulk-email-service"/>
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="logs"/>
+
+    <property name="MDC_PATTERN"
+              value="[corr=%X{correlationId:-} job=%X{jobId:-} rcpt=%X{recipientId:-} att=%X{attempt:-} evt=%X{eventId:-}]"/>
+    <property name="CONSOLE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) [%15.15thread] %cyan(%-40.40logger{39}) ${MDC_PATTERN} : %msg%n%throwable"/>
+    <property name="FILE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{50} ${MDC_PATTERN} : %msg%n%throwable"/>
+
+    <!-- ===================== Appenders ===================== -->
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>50MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>2GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="MAIL_TRACE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${APP_NAME}-mail-trace.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}-mail-trace.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>50MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>2GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <file>${LOG_DIR}/${APP_NAME}-error.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/archive/${APP_NAME}-error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>50MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Async wrappers so file I/O never blocks Kafka consumer / HTTP threads -->
+    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>false</includeCallerData>
+        <appender-ref ref="FILE"/>
+    </appender>
+    <appender name="ASYNC_MAIL_TRACE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>false</includeCallerData>
+        <appender-ref ref="MAIL_TRACE"/>
+    </appender>
+
+    <!-- ===================== Common third-party levels ===================== -->
+    <logger name="org.apache.kafka" level="WARN"/>
+    <logger name="org.mongodb.driver" level="INFO"/>
+    <logger name="org.springframework.data.mongodb" level="INFO"/>
+    <logger name="org.springframework.kafka" level="INFO"/>
+    <logger name="org.springframework.security" level="INFO"/>
+
+    <!-- ===================== LOCAL / DEFAULT ===================== -->
+    <springProfile name="local | default">
+        <springProperty scope="context" name="APP_LEVEL" source="LOG_LEVEL_APP" defaultValue="DEBUG"/>
+        <springProperty scope="context" name="MAIL_LEVEL" source="LOG_LEVEL_MAIL" defaultValue="DEBUG"/>
+        <include resource="logback-mail-loggers.xml"/>
+        <logger name="com.bulkEmail" level="${APP_LEVEL}"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- ===================== DOCKER ===================== -->
+    <springProfile name="docker">
+        <springProperty scope="context" name="APP_LEVEL" source="LOG_LEVEL_APP" defaultValue="DEBUG"/>
+        <springProperty scope="context" name="MAIL_LEVEL" source="LOG_LEVEL_MAIL" defaultValue="DEBUG"/>
+        <include resource="logback-mail-loggers.xml"/>
+        <logger name="com.bulkEmail" level="${APP_LEVEL}"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- ===================== DEV / SIT ===================== -->
+    <springProfile name="dev | sit">
+        <springProperty scope="context" name="APP_LEVEL" source="LOG_LEVEL_APP" defaultValue="DEBUG"/>
+        <springProperty scope="context" name="MAIL_LEVEL" source="LOG_LEVEL_MAIL" defaultValue="DEBUG"/>
+        <include resource="logback-mail-loggers.xml"/>
+        <logger name="com.bulkEmail" level="${APP_LEVEL}"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- ===================== PROD ===================== -->
+    <springProfile name="prod">
+        <springProperty scope="context" name="APP_LEVEL" source="LOG_LEVEL_APP" defaultValue="INFO"/>
+        <springProperty scope="context" name="MAIL_LEVEL" source="LOG_LEVEL_MAIL" defaultValue="INFO"/>
+        <include resource="logback-mail-loggers.xml"/>
+        <logger name="com.bulkEmail" level="${APP_LEVEL}"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+</configuration>

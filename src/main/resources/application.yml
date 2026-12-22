@@ -1,0 +1,135 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+spring:
+  profiles:
+    active: local
+  application:
+    name: bulk-email-service
+    profiles:
+      default: local
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/bulkemail}
+      auto-index-creation: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 55MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      retries: 10
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        linger.ms: 5
+    consumer:
+      group-id: ${KAFKA_GROUP_ID:bulk-email-senders}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 50
+      properties:
+        max.poll.interval.ms: 600000
+        isolation.level: read_committed
+    listener:
+      ack-mode: manual_immediate
+      missing-topics-fatal: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 20000
+      mail.smtp.writetimeout: 20000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+# Logging is configured in logback-spring.xml (per-profile appenders/levels, mail-trace file).
+logging:
+  config: classpath:logback-spring.xml
+  file:
+    path: ${LOG_DIR:logs}
+  level:
+    org.apache.kafka: WARN
+
+app:
+  frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:8080}
+  jwt:
+    secret: ${JWT_SECRET:change-me-please-this-is-a-dev-only-secret-0123456789abcdef}
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    issuer: bulk-email-service
+  email:
+    provider: ${EMAIL_PROVIDER:smtp}   # smtp | ses | sendgrid | log
+    from-address: ${EMAIL_FROM:no-reply@example.com}
+    from-name: ${EMAIL_FROM_NAME:Bulk Mailer}
+    rate-per-second: ${EMAIL_RATE_PER_SECOND:20}
+    max-concurrent-sends: ${EMAIL_MAX_CONCURRENT:10}
+    send-timeout: 30s
+    sendgrid:
+      api-key: ${SENDGRID_API_KEY:}
+  kafka:
+    partitions: ${KAFKA_PARTITIONS:6}
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:1}
+    consumer-concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
+  jobs:
+    materialize-batch-size: 500
+  outbox:
+    batch-size: 200
+    poll-interval-ms: 1000
+    max-publish-attempts: 50
+  recovery:
+    interval-ms: 30000
+    stale-processing-after: 5m
+    stale-queued-after: 15m
+    lock-lease: 2m
+  retry:
+    max-attempts: 5
+    backoff: [30s, 2m, 5m, 15m, 30m]
+  attachments:
+    max-size-bytes: 10485760
+    max-total-size-bytes: 20971520
+    allowed-extensions: [pdf, doc, docx, xls, xlsx, csv, txt, png, jpg, jpeg]
+  imports:
+    chunk-size: 500
+    max-file-size-bytes: 52428800
+    max-rows: 200000
+  bootstrap:
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@example.com}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:Admin@12345}
+  rate-limit:
+    login-per-minute: 10
+    api-per-minute: 600

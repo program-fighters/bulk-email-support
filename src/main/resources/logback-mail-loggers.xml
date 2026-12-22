@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Mail-sending pipeline loggers. Included from logback-spring.xml inside each profile block.
+  Every logger here writes to the dedicated mail-trace file AND (additivity=true) to the normal root appenders.
+  Level comes from ${MAIL_LEVEL} (set per profile, override with env LOG_LEVEL_MAIL).
+-->
+<included>
+    <logger name="com.bulkEmail.middleWare.EmailSendConsumer" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.middleWare.OutboxDispatcher" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.middleWare.TemplateRenderer" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.middleWare.RetryPolicy" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.middleWare.utility.emailProviders" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.service.EmailDeliveryService" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.service.JobMaterializer" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.service.OutboxService" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="com.bulkEmail.service.JobCounterService" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+    <logger name="org.springframework.mail" level="${MAIL_LEVEL}">
+        <appender-ref ref="ASYNC_MAIL_TRACE"/>
+    </logger>
+</included>

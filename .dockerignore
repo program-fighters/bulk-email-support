@@ -1,0 +1,10 @@
+.git
+.idea
+#target
+*.iml
+*.log
+# Ignore Maven build output by default
+target/*
+
+# Include the generated application JAR
+!target/bulk*.jar

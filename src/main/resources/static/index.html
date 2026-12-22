@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulk Email Manager</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/app/styles.css">
+</head>
+<body>
+<div id="auth-view" class="auth-wrap hidden"></div>
+<div id="app-view" class="layout hidden">
+  <aside class="sidebar">
+    <div class="brand">&#9993; BulkMail</div>
+    <nav id="menu"></nav>
+    <div class="sidebar-foot">
+      <div id="who" class="who"></div>
+      <button id="logout-btn" class="btn btn-ghost w100">Logout</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <span id="role-badge" class="badge"></span>
+    </header>
+    <section id="content" class="content"></section>
+  </main>
+</div>
+<div id="modal" class="modal hidden"><div class="modal-box"><div class="modal-head"><h3 id="modal-title"></h3><button class="btn btn-ghost" id="modal-close">&times;</button></div><div id="modal-body"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app/api.js"></script>
+<script src="/app/ui.js"></script>
+<script src="/app/pages-admin.js"></script>
+<script src="/app/pages-templates.js"></script>
+<script src="/app/pages-groups.js"></script>
+<script src="/app/pages-jobs.js"></script>
+<script src="/app/app.js"></script>
+</body>
+</html>

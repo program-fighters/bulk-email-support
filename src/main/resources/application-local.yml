@@ -1,0 +1,98 @@
+
+# ==========================================
+# LOCAL DEVELOPMENT PROFILE
+# ==========================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: bulk-email-service
+
+  # MongoDB - Standalone
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/bulkemail
+
+  # Kafka
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: bulk-email-consumer-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+    producer:
+      acks: all
+      retries: 3
+
+    listener:
+      ack-mode: manual
+
+  # MailHog SMTP
+  mail:
+    host: mail.radisys.com
+    port: 25
+    auth: "false"
+    tls-enable: "true"
+    starttls: "false"
+    from: ${EMAIL_FROM:-sanjeev.jha@radisys.com}
+    username: "sajha"
+    password: ""
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+# ==========================================
+# APPLICATION CONFIGURATION
+# ==========================================
+
+# Email provider
+email:
+  provider: smtp
+  from: no-reply@example.com
+
+# JWT
+jwt:
+  secret: ${JWT_SECRET:local-development-secret-change-this-to-a-long-random-secret-key}
+  access-token-expiration: 900000
+  refresh-token-expiration: 604800000
+
+# Bootstrap administrator
+bootstrap:
+  admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:admin@example.com}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:Admin@12345}
+
+# Frontend
+frontend:
+  base-url: http://localhost:3000
+
+# Logging
+logging:
+  file:
+    path: ${LOG_DIR:logs}
+  level:
+    root: INFO
+    com.bulkEmail: ${LOG_LEVEL_APP:DEBUG}
+    org.springframework.data.mongodb: INFO
+    org.springframework.kafka: INFO
+    org.apache.kafka: WARN
+
+# Actuator (if Spring Boot Actuator is installed)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
